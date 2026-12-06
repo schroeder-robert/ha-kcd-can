@@ -1,0 +1,14 @@
+{
+  "domain": "kcd_can",
+  "name": "CAN Bus (KCD)",
+  "codeowners": [
+    "@schroeder-robert"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/schroeder-robert/ha-kcd-can",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/schroeder-robert/ha-kcd-can/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

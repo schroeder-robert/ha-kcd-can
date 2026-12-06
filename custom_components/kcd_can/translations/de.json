@@ -1,0 +1,255 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "CAN-Schnittstelle hinzufügen",
+        "description": "Lege deine KCD-Dateien in {folder} ab. Die Schnittstelle muss auf dem Host aktiv sein (z. B. `ip link set can0 up type can bitrate 500000`).",
+        "data": {
+          "interface": "Schnittstelle",
+          "kcd_file": "KCD-Datei",
+          "name": "Name"
+        },
+        "data_description": {
+          "interface": "SocketCAN-Schnittstelle, z. B. can0.",
+          "kcd_file": "Relativ zum Konfigurationsordner, z. B. can/fahrzeug.kcd.",
+          "name": "Z. B. HS-CAN."
+        }
+      },
+      "bus": {
+        "title": "Bus",
+        "data": {
+          "bus": "Bus in der KCD-Datei"
+        }
+      }
+    },
+    "error": {
+      "invalid_kcd": "Die KCD-Datei kann nicht gelesen werden, siehe Log."
+    },
+    "abort": {
+      "already_configured": "Diese Schnittstelle ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "record_all": "Alle Kennungen aufzeichnen"
+        },
+        "data_description": {
+          "record_all": "Jeden Frame empfangen und alle Kennungen mit ihren letzten Daten in der Diagnose auflisten. Hilfreich zum Schreiben einer KCD-Datei; kostet auf vollen Bussen CPU."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "message": {
+      "entry_type": "Nachricht",
+      "initiate_flow": {
+        "user": "Nachricht hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Nachricht",
+          "data": {
+            "message": "Nachricht"
+          }
+        },
+        "signals": {
+          "title": "{message}",
+          "data": {
+            "name": "Gerätename",
+            "signals": "Signale",
+            "min_interval": "Minimales Aktualisierungsintervall"
+          },
+          "data_description": {
+            "signals": "Jedes Signal wird eine Entität: 1 Bit → Binärsensor, Labels → Text, sonst Zahl mit der Einheit aus der KCD.",
+            "min_interval": "CAN-Nachrichten wiederholen sich viele Male pro Sekunde; Werte werden höchstens so oft geschrieben. 0 = bei jeder Änderung."
+          }
+        }
+      },
+      "error": {
+        "no_signals": "Wähle mindestens ein Signal."
+      },
+      "abort": {
+        "entry_not_loaded": "Die CAN-Schnittstelle ist nicht geladen.",
+        "reconfigure_successful": "Gespeichert."
+      }
+    },
+    "buttons": {
+      "entry_type": "Tasten",
+      "initiate_flow": {
+        "user": "Tasten hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Tasten",
+          "data": {
+            "message": "Nachricht"
+          }
+        },
+        "details": {
+          "title": "{signal}",
+          "description": "Jeder Druck löst ein Ereignis mit dem Tastennamen aus (einmal pro Druck, auch wenn die Taste gehalten wird).",
+          "data": {
+            "name": "Gerätename",
+            "mapping": "Tasten",
+            "condition_signal": "Nur wenn Signal",
+            "condition_value": "den Wert hat"
+          },
+          "data_description": {
+            "mapping": "Wert=Name, durch Kommas getrennt, z. B. 48=Command, 97=Previous.",
+            "condition_signal": "Optional, aus derselben Nachricht, z. B. Action = 16 (gedrückt)."
+          }
+        },
+        "signal": {
+          "title": "{message}",
+          "description": "Signal mit den Tastencodes.",
+          "data": {
+            "signal": "Signal"
+          }
+        }
+      },
+      "error": {
+        "invalid_mapping": "Format: Wert=Name, Wert=Name",
+        "condition_value_missing": "Gib den Wert des Bedingungssignals an."
+      },
+      "abort": {
+        "entry_not_loaded": "Die CAN-Schnittstelle ist nicht geladen.",
+        "reconfigure_successful": "Gespeichert."
+      }
+    },
+    "gps": {
+      "entry_type": "GPS",
+      "initiate_flow": {
+        "user": "GPS hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "GPS",
+          "description": "Koordinate = Grad + (Minuten + Minutenbruchteil) / 60. Hat ein Hemisphären-Signal den angegebenen Wert, wird die Koordinate negativ (Süd / West).",
+          "data": {
+            "name": "Name",
+            "lat_degrees": "Breite: Grad",
+            "lat_minutes": "Breite: Minuten",
+            "lat_fraction": "Breite: Minutenbruchteil",
+            "lat_hemisphere": "Breite: Hemisphäre",
+            "lat_negative": "Breite: Hemisphären-Wert für Süd/West",
+            "lon_degrees": "Länge: Grad",
+            "lon_minutes": "Länge: Minuten",
+            "lon_fraction": "Länge: Minutenbruchteil",
+            "lon_hemisphere": "Länge: Hemisphäre",
+            "lon_negative": "Länge: Hemisphären-Wert für Süd/West"
+          }
+        },
+        "extras": {
+          "title": "GPS",
+          "data": {
+            "accuracy": "Genauigkeit (DOP)",
+            "fault": "Fehler-Flag",
+            "speed": "Geschwindigkeit",
+            "altitude": "Höhe",
+            "heading": "Kurs",
+            "satellites": "Satelliten",
+            "min_interval": "Minimales Aktualisierungsintervall"
+          },
+          "data_description": {
+            "accuracy": "Dilution of Precision; Genauigkeit = DOP × 5 m.",
+            "fault": "Die Position wird ignoriert, solange dieses Signal nicht 0 ist."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Die CAN-Schnittstelle ist nicht geladen.",
+        "reconfigure_successful": "Gespeichert."
+      }
+    },
+    "encoder": {
+      "entry_type": "Drehregler",
+      "initiate_flow": {
+        "user": "Drehregler hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Drehregler",
+          "data": {
+            "message": "Nachricht"
+          }
+        },
+        "details": {
+          "title": "{signal}",
+          "description": "Jede Nachricht mit Bewegung löst ein Ereignis „Erhöhen“ oder „Verringern“ mit dem Attribut steps (Anzahl Rastungen) aus.",
+          "data": {
+            "name": "Gerätename",
+            "encoder_mode": "Kodierung",
+            "rest": "Ruhewert",
+            "invert": "Richtung umkehren",
+            "only_changes": "Nur Änderungen zählen"
+          },
+          "data_description": {
+            "rest": "Nur bei „Abweichung vom Ruhewert“: Wert ohne Bewegung, beim Ford-Bedienteil 30.",
+            "only_changes": "Einschalten, wenn das Gerät dieselbe Nachricht pro Bewegung mehrfach wiederholt. Aus: jede Nachricht zählt, auch zwei gleiche hintereinander."
+          }
+        },
+        "signal": {
+          "title": "{message}",
+          "description": "Signal, das die Drehbewegung enthält.",
+          "data": {
+            "signal": "Signal"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Die CAN-Schnittstelle ist nicht geladen.",
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "speed": {
+        "name": "Geschwindigkeit"
+      },
+      "altitude": {
+        "name": "Höhe"
+      },
+      "heading": {
+        "name": "Kurs"
+      },
+      "satellites": {
+        "name": "Satelliten"
+      }
+    },
+    "event": {
+      "encoder": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "increase": "Erhöhen",
+              "decrease": "Verringern"
+            }
+          },
+          "steps": {
+            "name": "Schritte"
+          },
+          "total": {
+            "name": "Summe"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "kcd_error": {
+      "message": "KCD-Datei {file} nicht nutzbar: {error}"
+    }
+  },
+  "selector": {
+    "encoder_mode": {
+      "options": {
+        "offset": "Abweichung vom Ruhewert (Bewegung pro Nachricht)",
+        "counter": "Fortlaufender Zähler (mit Überlauf)"
+      }
+    }
+  }
+}

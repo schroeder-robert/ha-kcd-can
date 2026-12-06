@@ -1,0 +1,255 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add CAN interface",
+        "description": "Copy your KCD files to {folder}. The interface must be up on the host (e.g. `ip link set can0 up type can bitrate 500000`).",
+        "data": {
+          "interface": "Interface",
+          "kcd_file": "KCD file",
+          "name": "Name"
+        },
+        "data_description": {
+          "interface": "SocketCAN interface, e.g. can0.",
+          "kcd_file": "Relative to the configuration folder, e.g. can/vehicle.kcd.",
+          "name": "E.g. HS-CAN."
+        }
+      },
+      "bus": {
+        "title": "Bus",
+        "data": {
+          "bus": "Bus in the KCD file"
+        }
+      }
+    },
+    "error": {
+      "invalid_kcd": "The KCD file cannot be read, see the log."
+    },
+    "abort": {
+      "already_configured": "This interface is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "record_all": "Record all identifiers"
+        },
+        "data_description": {
+          "record_all": "Receive every frame and list all identifiers with their last data in the diagnostics. Useful to write a KCD file; costs CPU on busy buses."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "message": {
+      "entry_type": "Message",
+      "initiate_flow": {
+        "user": "Add message"
+      },
+      "step": {
+        "user": {
+          "title": "Message",
+          "data": {
+            "message": "Message"
+          }
+        },
+        "signals": {
+          "title": "{message}",
+          "data": {
+            "name": "Device name",
+            "signals": "Signals",
+            "min_interval": "Minimum update interval"
+          },
+          "data_description": {
+            "signals": "Each signal becomes an entity: 1 bit → binary sensor, labels → text, otherwise number with the KCD unit.",
+            "min_interval": "CAN messages repeat many times per second; values are written at most this often. 0 = every change."
+          }
+        }
+      },
+      "error": {
+        "no_signals": "Select at least one signal."
+      },
+      "abort": {
+        "entry_not_loaded": "The CAN interface is not loaded.",
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "buttons": {
+      "entry_type": "Buttons",
+      "initiate_flow": {
+        "user": "Add buttons"
+      },
+      "step": {
+        "user": {
+          "title": "Buttons",
+          "data": {
+            "message": "Message"
+          }
+        },
+        "details": {
+          "title": "{signal}",
+          "description": "Each press fires an event with the button name (once per press, also when the button is held).",
+          "data": {
+            "name": "Device name",
+            "mapping": "Buttons",
+            "condition_signal": "Only when signal",
+            "condition_value": "has value"
+          },
+          "data_description": {
+            "mapping": "value=name, separated by commas, e.g. 48=Command, 97=Previous.",
+            "condition_signal": "Optional, from the same message, e.g. Action = 16 (pressed)."
+          }
+        },
+        "signal": {
+          "title": "{message}",
+          "description": "Signal of the button codes.",
+          "data": {
+            "signal": "Signal"
+          }
+        }
+      },
+      "error": {
+        "invalid_mapping": "Format: value=name, value=name",
+        "condition_value_missing": "Enter the value of the condition signal."
+      },
+      "abort": {
+        "entry_not_loaded": "The CAN interface is not loaded.",
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "gps": {
+      "entry_type": "GPS",
+      "initiate_flow": {
+        "user": "Add GPS"
+      },
+      "step": {
+        "user": {
+          "title": "GPS",
+          "description": "Coordinate = degrees + (minutes + minute fraction) / 60. If a hemisphere signal has the given value, the coordinate becomes negative (south / west).",
+          "data": {
+            "name": "Name",
+            "lat_degrees": "Latitude: degrees",
+            "lat_minutes": "Latitude: minutes",
+            "lat_fraction": "Latitude: minute fraction",
+            "lat_hemisphere": "Latitude: hemisphere",
+            "lat_negative": "Latitude: hemisphere value for south/west",
+            "lon_degrees": "Longitude: degrees",
+            "lon_minutes": "Longitude: minutes",
+            "lon_fraction": "Longitude: minute fraction",
+            "lon_hemisphere": "Longitude: hemisphere",
+            "lon_negative": "Longitude: hemisphere value for south/west"
+          }
+        },
+        "extras": {
+          "title": "GPS",
+          "data": {
+            "accuracy": "Accuracy (DOP)",
+            "fault": "Fault flag",
+            "speed": "Speed",
+            "altitude": "Altitude",
+            "heading": "Heading",
+            "satellites": "Satellites",
+            "min_interval": "Minimum update interval"
+          },
+          "data_description": {
+            "accuracy": "Dilution of precision; accuracy = DOP × 5 m.",
+            "fault": "Position is ignored while this signal is not 0."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The CAN interface is not loaded.",
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "encoder": {
+      "entry_type": "Rotary knob",
+      "initiate_flow": {
+        "user": "Add rotary knob"
+      },
+      "step": {
+        "user": {
+          "title": "Rotary knob",
+          "data": {
+            "message": "Message"
+          }
+        },
+        "details": {
+          "title": "{signal}",
+          "description": "Every frame with movement fires an event \"increase\" or \"decrease\" with the attribute steps (number of detents).",
+          "data": {
+            "name": "Device name",
+            "encoder_mode": "Encoding",
+            "rest": "Rest value",
+            "invert": "Reverse direction",
+            "only_changes": "Only count changes"
+          },
+          "data_description": {
+            "rest": "Only for \"offset from rest value\": value without movement, e.g. 30 on the Ford front panel.",
+            "only_changes": "Turn on if the device repeats the same frame several times per movement. Off: every frame counts, also two equal ones in a row."
+          }
+        },
+        "signal": {
+          "title": "{message}",
+          "description": "Signal that carries the movement.",
+          "data": {
+            "signal": "Signal"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The CAN interface is not loaded.",
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "speed": {
+        "name": "Speed"
+      },
+      "altitude": {
+        "name": "Altitude"
+      },
+      "heading": {
+        "name": "Heading"
+      },
+      "satellites": {
+        "name": "Satellites"
+      }
+    },
+    "event": {
+      "encoder": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "increase": "Increase",
+              "decrease": "Decrease"
+            }
+          },
+          "steps": {
+            "name": "Steps"
+          },
+          "total": {
+            "name": "Total"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "kcd_error": {
+      "message": "KCD file {file} not usable: {error}"
+    }
+  },
+  "selector": {
+    "encoder_mode": {
+      "options": {
+        "offset": "Offset from rest value (movement per frame)",
+        "counter": "Running counter (wraps around)"
+      }
+    }
+  }
+}
