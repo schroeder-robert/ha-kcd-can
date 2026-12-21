@@ -23,6 +23,7 @@ from .const import (
     CONF_INTERFACE,
     CONF_INVERT,
     CONF_KCD_FILE,
+    CONF_LONG_PRESS,
     CONF_MAPPING,
     CONF_MESSAGE,
     CONF_ONLY_CHANGES,
@@ -105,6 +106,7 @@ def build_handler(runtime: CanBusRuntime, subentry: ConfigSubentry) -> Handler:
             parse_mapping(data[CONF_MAPPING]),
             data.get(CONF_CONDITION_SIGNAL) or None,
             int(condition_value) if condition_value is not None else None,
+            long_press=float(data.get(CONF_LONG_PRESS) or 0) or None,
         )
     if subentry.subentry_type == SUBENTRY_ENCODER:
         return EncoderHandler(

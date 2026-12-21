@@ -46,6 +46,7 @@ from .const import (
     CONF_INTERFACE,
     CONF_INVERT,
     CONF_KCD_FILE,
+    CONF_LONG_PRESS,
     CONF_MAPPING,
     CONF_MESSAGE,
     CONF_MIN_INTERVAL,
@@ -484,6 +485,7 @@ class ButtonsSubentryFlow(_SignalSubentryFlow):
                     data.pop(CONF_CONDITION_VALUE, None)
                 elif data.get(CONF_CONDITION_VALUE) is not None:
                     data[CONF_CONDITION_VALUE] = int(data[CONF_CONDITION_VALUE])
+                data[CONF_LONG_PRESS] = round(float(data.get(CONF_LONG_PRESS) or 0), 1)
                 return self._finish(data)
         others = [s for s in message.signals if s != signal.name]
         defaults = {**self._data, **(user_input or {})}
@@ -507,6 +509,17 @@ class ButtonsSubentryFlow(_SignalSubentryFlow):
                 ): NumberSelector(
                     NumberSelectorConfig(
                         min=0, max=2**32 - 1, step=1, mode=NumberSelectorMode.BOX
+                    )
+                ),
+                vol.Required(
+                    CONF_LONG_PRESS, default=defaults.get(CONF_LONG_PRESS, 0)
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0,
+                        max=5,
+                        step=0.1,
+                        unit_of_measurement="s",
+                        mode=NumberSelectorMode.BOX,
                     )
                 ),
             }

@@ -90,16 +90,18 @@
         },
         "details": {
           "title": "{signal}",
-          "description": "Jeder Druck löst ein Ereignis mit dem Tastennamen aus (einmal pro Druck, auch wenn die Taste gehalten wird).",
+          "description": "Jeder Druck löst ein Ereignis mit dem Tastennamen aus. Ohne langen Druck beim Drücken (einmal, auch wenn die Taste gehalten wird). Mit langem Druck löst ein kurzer Druck `name` beim Loslassen aus, Halten löst `name_long` aus, sobald die Zeit erreicht ist.",
           "data": {
             "name": "Gerätename",
             "mapping": "Tasten",
             "condition_signal": "Nur wenn Signal",
-            "condition_value": "den Wert hat"
+            "condition_value": "den Wert hat",
+            "long_press": "Langer Druck ab"
           },
           "data_description": {
             "mapping": "Wert=Name, durch Kommas getrennt, z. B. 48=Command, 97=Previous.",
-            "condition_signal": "Optional, aus derselben Nachricht, z. B. Action = 16 (gedrückt)."
+            "condition_signal": "Optional, aus derselben Nachricht, z. B. Action = 16 (gedrückt).",
+            "long_press": "0 = aus. Üblich: 0,8 s. Kurze Drücke kommen dann erst beim Loslassen, also etwas später."
           }
         },
         "signal": {

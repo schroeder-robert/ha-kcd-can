@@ -3,13 +3,15 @@
 One handler per subentry:
 
 * MessageHandler: latest values of selected signals of one message.
-* EventHandler:   button presses (edge detection, optional condition).
+* EventHandler:   button presses (edge detection, optional condition,
+                  optional short / long press).
 * EncoderHandler: rotary knobs that send relative movement.
 * GpsHandler:     position assembled from several signals/messages.
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -19,6 +21,15 @@ from .canbus import CanBusRuntime
 from .kcd import Bus, Decoded, KcdError, Message, Signal
 
 type Listener = Callable[[], None]
+# schedule(delay, callback) -> cancel
+type Scheduler = Callable[[float, Callable[[], None]], Callable[[], None]]
+
+LONG_SUFFIX = "_long"
+
+
+def _loop_scheduler(delay: float, callback: Callable[[], None]) -> Callable[[], None]:
+    """Run ``callback`` after ``delay`` seconds on the running event loop."""
+    return asyncio.get_running_loop().call_later(delay, callback).cancel
 
 
 def slugify(name: str) -> str:
@@ -90,7 +101,13 @@ class MessageHandler(_Handler):
 
 
 class EventHandler(_Handler):
-    """Fires a named event when a button value appears (once per press)."""
+    """Fires a named event per button press.
+
+    Without ``long_press`` the event fires when the button goes down (once per
+    press, also when it is held). With ``long_press`` (seconds) the handler
+    waits: releasing before that time fires ``<name>``, holding for that time
+    fires ``<name>_long`` right away (nothing more on release).
+    """
 
     def __init__(
         self,
@@ -99,6 +116,9 @@ class EventHandler(_Handler):
         mapping: dict[int, str],
         condition_signal: str | None = None,
         condition_value: int | None = None,
+        *,
+        long_press: float | None = None,
+        schedule: Scheduler = _loop_scheduler,
     ) -> None:
         super().__init__()
         message, signal = runtime.bus.signal(signal_reference)
@@ -108,15 +128,27 @@ class EventHandler(_Handler):
         self.mapping = mapping
         self._condition = condition_signal or None
         self._condition_value = condition_value
+        self.long_press = long_press if long_press and long_press > 0 else None
+        self._schedule = schedule
         self._last: tuple[int, bool] | None = None
+        self._held: str | None = None  # button currently down (long press mode)
+        self._long_fired = False
+        self._cancel_timer: Callable[[], None] | None = None
         self.last_event: str | None = None
         names = [signal.name] + ([self._condition] if self._condition else [])
         runtime.subscribe(message, names, self._on_frame)
 
     @property
     def event_types(self) -> list[str]:
-        """All button names."""
-        return list(dict.fromkeys(self.mapping.values()))
+        """All button names (and ``<name>_long`` with long press)."""
+        names = list(dict.fromkeys(self.mapping.values()))
+        if self.long_press:
+            names += [name + LONG_SUFFIX for name in names]
+        return names
+
+    def _fire(self, event: str) -> None:
+        self.last_event = event
+        self._notify()
 
     def _on_frame(
         self, message: Message, values: dict[str, Decoded], now: float
@@ -136,9 +168,45 @@ class EventHandler(_Handler):
         if state == self._last:
             return  # repeated frame while the button is held
         self._last = state
+        if self.long_press is None:
+            if active:
+                self._fire(self.mapping[trigger.raw])
+            return
+        self._release()  # a new state ends the previous press
         if active:
-            self.last_event = self.mapping[trigger.raw]
-            self._notify()
+            self._press(self.mapping[trigger.raw])
+
+    def _press(self, name: str) -> None:
+        self._held = name
+        self._long_fired = False
+        assert self.long_press is not None
+        self._cancel_timer = self._schedule(self.long_press, self._on_long_press)
+
+    def _on_long_press(self) -> None:
+        self._cancel_timer = None
+        if self._held is None or self._long_fired:
+            return
+        self._long_fired = True
+        self._fire(self._held + LONG_SUFFIX)
+
+    def _release(self) -> None:
+        if self._held is None:
+            return
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+        name, short = self._held, not self._long_fired
+        self._held = None
+        self._long_fired = False
+        if short:
+            self._fire(name)
+
+    def close(self) -> None:
+        """Stop a pending long press timer (on unload)."""
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+        self._held = None
 
 
 class EncoderMode(StrEnum):
