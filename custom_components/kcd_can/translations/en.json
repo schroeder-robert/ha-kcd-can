@@ -90,16 +90,18 @@
         },
         "details": {
           "title": "{signal}",
-          "description": "Each press fires an event with the button name (once per press, also when the button is held).",
+          "description": "Each press fires an event with the button name. Without long press it fires when the button goes down (once, also when held). With long press, a short press fires `name` on release and holding fires `name_long` as soon as the time is reached.",
           "data": {
             "name": "Device name",
             "mapping": "Buttons",
             "condition_signal": "Only when signal",
-            "condition_value": "has value"
+            "condition_value": "has value",
+            "long_press": "Long press after"
           },
           "data_description": {
             "mapping": "value=name, separated by commas, e.g. 48=Command, 97=Previous.",
-            "condition_signal": "Optional, from the same message, e.g. Action = 16 (pressed)."
+            "condition_signal": "Optional, from the same message, e.g. Action = 16 (pressed).",
+            "long_press": "0 = off. Typical: 0.8 s. Short presses then fire on release, so they come slightly later."
           }
         },
         "signal": {

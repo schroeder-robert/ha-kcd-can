@@ -32,7 +32,7 @@ async def async_setup_entry(
 
 
 class CanButtonEvent(CanEntity, EventEntity):
-    """Fires the button name on each press."""
+    """Fires the button name on each press (``<name>_long`` when held)."""
 
     _attr_device_class = EventDeviceClass.BUTTON
     _attr_name = None
@@ -43,6 +43,11 @@ class CanButtonEvent(CanEntity, EventEntity):
         """Initialize the entity."""
         super().__init__(entry, subentry, handler, "event", model="Buttons")
         self._attr_event_types = handler.event_types
+
+    async def async_added_to_hass(self) -> None:
+        """Stop a pending long press timer when the entity goes away."""
+        await super().async_added_to_hass()
+        self.async_on_remove(self._handler.close)
 
     @callback
     def _handle_update(self) -> None:

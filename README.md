@@ -65,7 +65,7 @@ Copy `custom_components/kcd_can` into `config/custom_components` and restart.
 | Type | Result |
 |---|---|
 | **Message** | A device for one message with one entity per selected signal: 1 bit → binary sensor, signals with a `LabelSet` → text sensor, otherwise a number with the KCD unit (mph, ft, °C, V, … get the right device class, so Home Assistant converts units). Minimum update interval per device. |
-| **Buttons** | An event entity: `value=name` list (prefilled from the `LabelSet`), optional condition on another signal of the message (e.g. `Action = 16` = pressed). One event per press, also when the button is held. |
+| **Buttons** | An event entity: `value=name` list (prefilled from the `LabelSet`), optional condition on another signal of the message (e.g. `Action = 16` = pressed). One event per press, also when the button is held. Optional *long press* time: a short press then fires `next` on release, holding fires `next_long` as soon as the time is reached. |
 | **Rotary knob** | An event entity for knobs that send relative movement: `increase` / `decrease` with the attributes `steps` (detents in this frame) and `total`. Two encodings: *offset from a rest value* (value − rest = movement, Ford front panel volume knob: `Media_Front_Panel.Direction`, rest 30, prefilled) or *running counter* (difference to the last frame, wraps at the end of the signal range). Every frame counts, no throttling. |
 | **GPS** | A device tracker (map) plus speed, altitude, heading and satellites. Coordinates from degrees + minutes + minute fraction + hemisphere; a fault flag hides invalid positions. Prefilled for Ford KCD files. |
 
@@ -90,6 +90,37 @@ actions:
             media_player.volume_{{ 'up' if trigger.to_state.attributes.event_type == 'increase' else 'down' }}
           target:
             entity_id: media_player.speakers
+```
+
+### Short and long press
+
+Set *Long press after* (e.g. 0.8 s) on a buttons entry. Every button then has
+two event types: `<name>` (released before that time) and `<name>_long`
+(held, fires while you are still holding). Short presses fire on release, so
+they arrive a little later than without the option.
+
+```yaml
+alias: Steering wheel Next
+mode: single
+triggers:
+  - trigger: state
+    entity_id: event.media_steering_wheel
+    not_from: unavailable
+    not_to: unavailable
+actions:
+  - choose:
+      - conditions: "{{ trigger.to_state.attributes.event_type == 'next' }}"
+        sequence:
+          - action: media_player.media_next_track
+            target:
+              entity_id: media_player.speakers
+      - conditions: "{{ trigger.to_state.attributes.event_type == 'next_long' }}"
+        sequence:
+          - action: media_player.select_source
+            target:
+              entity_id: media_player.speakers
+            data:
+              source: Radio
 ```
 
 ## KCD tips

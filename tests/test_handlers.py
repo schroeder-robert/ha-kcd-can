@@ -1,5 +1,7 @@
 """Tests for message, event and GPS handlers."""
 
+import asyncio
+
 import pytest
 
 from custom_components.kcd_can.canbus import CanBusRuntime, Frame
@@ -124,6 +126,110 @@ def test_front_panel_condition(runtime) -> None:
     assert events == ["mute", "display"]
 
 
+class FakeTimers:
+    """Manual scheduler: ``fire()`` runs the pending callback."""
+
+    def __init__(self) -> None:
+        self.pending: list[tuple[float, object]] = []
+
+    def schedule(self, delay, callback):
+        item = (delay, callback)
+        self.pending.append(item)
+        return lambda: self.pending.remove(item)
+
+    def fire(self) -> None:
+        _, callback = self.pending.pop(0)
+        callback()
+
+
+def test_long_press_steering_wheel(runtime) -> None:
+    timers = FakeTimers()
+    handler = EventHandler(
+        runtime,
+        "Media_Steering_Wheel.Button",
+        parse_mapping("48=Command, 98=Next"),
+        long_press=0.8,
+        schedule=timers.schedule,
+    )
+    events = []
+    handler.add_listener(lambda: events.append(handler.last_event))
+    assert handler.event_types == ["command", "next", "command_long", "next_long"]
+
+    def wheel(value):
+        send(runtime, 0x2A1, bytes([value]))
+
+    # Short press: nothing on press, "next" on release, timer cancelled.
+    wheel(98)
+    wheel(98)  # repeated while held
+    assert events == []
+    assert [d for d, _ in timers.pending] == [0.8]
+    wheel(255)
+    assert events == ["next"]
+    assert timers.pending == []
+
+    # Long press: "next_long" when the time is up, nothing on release.
+    wheel(98)
+    timers.fire()
+    assert events == ["next", "next_long"]
+    wheel(98)
+    wheel(255)
+    assert events == ["next", "next_long"]
+
+    # Switching straight to another button ends the first press.
+    wheel(98)
+    wheel(48)
+    assert events == ["next", "next_long", "next"]
+    wheel(255)
+    assert events == ["next", "next_long", "next", "command"]
+
+    # close() drops a pending timer.
+    wheel(48)
+    handler.close()
+    assert timers.pending == []
+    wheel(255)
+    assert events[-1] == "command"
+    assert len(events) == 4
+
+
+def test_long_press_front_panel_condition(runtime) -> None:
+    timers = FakeTimers()
+    handler = EventHandler(
+        runtime,
+        "Media_Front_Panel.Button",
+        parse_mapping("68=Mute"),
+        condition_signal="Action",
+        condition_value=16,
+        long_press=1.0,
+        schedule=timers.schedule,
+    )
+    events = []
+    handler.add_listener(lambda: events.append(handler.last_event))
+
+    def panel(button, action):
+        send(runtime, 0x2A0, bytes([button, 0, 0, 0, action, 0, 0, 0]))
+
+    panel(68, 0)  # reported, not pressed
+    assert timers.pending == []
+    panel(68, 16)
+    panel(68, 0)  # released before the time
+    assert events == ["mute"]
+    panel(68, 16)
+    timers.fire()
+    panel(68, 0)
+    assert events == ["mute", "mute_long"]
+
+
+def test_long_press_zero_is_off(runtime) -> None:
+    handler = EventHandler(
+        runtime,
+        "Media_Steering_Wheel.Button",
+        parse_mapping("98=Next"),
+        long_press=0,
+    )
+    assert handler.long_press is None
+    assert handler.event_types == ["next"]
+
+
 def test_gps(runtime) -> None:
     handler = GpsHandler(
         runtime,
@@ -219,3 +325,23 @@ def test_encoder_counter_wraps(runtime) -> None:
         send(runtime, 0x300, bytes([value, 0, 0, 0, 0, 0, 0, 0]))
     # first frame is the reference; 255 -> 1 is +2; 0 -> 200 is -56
     assert steps == [2, 3, 2, -1, -56]
+
+
+async def test_long_press_event_loop(runtime) -> None:
+    """The default scheduler uses the running event loop."""
+    handler = EventHandler(
+        runtime,
+        "Media_Steering_Wheel.Button",
+        parse_mapping("98=Next"),
+        long_press=0.05,
+    )
+    events = []
+    handler.add_listener(lambda: events.append(handler.last_event))
+    send(runtime, 0x2A1, bytes([98]))
+    await asyncio.sleep(0.1)
+    assert events == ["next_long"]
+    send(runtime, 0x2A1, bytes([255]))
+    send(runtime, 0x2A1, bytes([98]))
+    send(runtime, 0x2A1, bytes([255]))
+    await asyncio.sleep(0.1)
+    assert events == ["next_long", "next"]
